@@ -10,11 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.myapplication.ui.theme.*
 
 @Composable
 fun BitCalculatorApp() {
@@ -33,11 +30,11 @@ fun BitCalculatorApp() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(BackgroundGray)
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Отображение значений
         ValueDisplay(valueA, "A")
         Spacer(modifier = Modifier.height(16.dp))
         ValueDisplay(valueB, "B")
@@ -46,7 +43,6 @@ fun BitCalculatorApp() {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Поле ввода
         OutlinedTextField(
             value = inputValue,
             onValueChange = { inputValue = it },
@@ -65,14 +61,12 @@ fun BitCalculatorApp() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Ряд A с битами
         BitRow(valueA, "A", onBitClick = { pos ->
             valueA = BitCalculator.toggleBit(valueA, pos)
         })
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Кнопки сдвига для A
         ShiftButtons(
             onShiftLeft = { valueA = BitCalculator.shiftLeft(valueA, 1) },
             onShiftRight = { valueA = BitCalculator.shiftRight(valueA, 1) },
@@ -81,14 +75,12 @@ fun BitCalculatorApp() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Ряд B с битами
         BitRow(valueB, "B", onBitClick = { pos ->
             valueB = BitCalculator.toggleBit(valueB, pos)
         })
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Кнопки сдвига для B
         ShiftButtons(
             onShiftLeft = { valueB = BitCalculator.shiftLeft(valueB, 1) },
             onShiftRight = { valueB = BitCalculator.shiftRight(valueB, 1) },
@@ -97,17 +89,14 @@ fun BitCalculatorApp() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Выбор операции
         OperationSelector(operation) { operation = it }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Ряд результата
         BitRow(result, "Результат", onBitClick = {}, isResult = true)
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Кнопки управления
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -137,21 +126,29 @@ fun BitCalculatorApp() {
 
 @Composable
 fun ValueDisplay(value: Int, label: String, isResult: Boolean = false) {
-    val backgroundColor = if (isResult) Color(0xFFE3F2FD) else Color.Transparent
+    val bgColor = if (isResult) ResultBackground else BackgroundGray
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .background(backgroundColor),
+            .background(bgColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text("$label DEC: $value", fontWeight = FontWeight.Bold)
-            Text("$label HEX: ${BitCalculator.toHexString(value)}", fontFamily = FontFamily.Monospace)
+            Text(
+                "$label DEC: $value",
+                style = AppTypography.headlineLarge,
+                color = LightOnSurface
+            )
+            Text(
+                "$label HEX: ${BitCalculator.toHexString(value)}",
+                style = AppTypography.headlineMedium,
+                color = LightOnSurface
+            )
             Text(
                 "$label BIN: ${BitCalculator.toBinaryString(value).chunked(8).joinToString(" ")}",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp
+                style = AppTypography.headlineSmall,
+                color = LightOnSurface
             )
         }
     }
@@ -159,12 +156,15 @@ fun ValueDisplay(value: Int, label: String, isResult: Boolean = false) {
 
 @Composable
 fun BitRow(value: Int, label: String, onBitClick: (Int) -> Unit, isResult: Boolean = false) {
-    val bitColor = if (isResult) Color(0xFF64B5F6) else Color(0xFF42A5F5)
+    val bitOnColor = if (isResult) ResultBitOn else BitOn
 
     Column {
-        Text(label, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+        Text(
+            text = label,
+            style = AppTypography.titleMedium,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
 
-        // 4 ряда по 8 бит
         for (row in 0 until 4) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -173,19 +173,20 @@ fun BitRow(value: Int, label: String, onBitClick: (Int) -> Unit, isResult: Boole
                 for (col in 0 until 8) {
                     val bitPosition = 31 - (row * 8 + col)
                     val bitValue = BitCalculator.getBit(value, bitPosition)
+                    val isOn = bitValue == 1
 
                     Box(
                         modifier = Modifier
                             .size(32.dp)
-                            .background(if (bitValue == 1) bitColor else Color.LightGray)
-                            .border(1.dp, Color.DarkGray)
+                            .background(if (isOn) bitOnColor else BitOff)
+                            .border(1.dp, BitBorder)
                             .clickable(enabled = !isResult) { onBitClick(bitPosition) },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = bitValue.toString(),
-                            color = if (bitValue == 1) Color.White else Color.Black,
-                            fontWeight = FontWeight.Bold
+                            color = if (isOn) BitTextOn else BitTextOff,
+                            style = AppTypography.bodyLarge
                         )
                     }
                 }
@@ -229,9 +230,9 @@ fun OperationSelector(currentOperation: String, onOperationChange: (String) -> U
             FilterChip(
                 selected = currentOperation == op,
                 onClick = { onOperationChange(op) },
-                label = { Text(op) },
-                modifier = Modifier.padding(horizontal = 4.dp)
+                label = { Text(op) }
             )
+            Spacer(modifier = Modifier.width(4.dp))
         }
     }
 }
