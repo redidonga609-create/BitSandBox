@@ -9,14 +9,6 @@ object BitCalculator {
         return value xor (1 shl position)
     }
 
-    fun setBit(value: Int, position: Int, bit: Int): Int {
-        return if (bit == 1) {
-            value or (1 shl position)
-        } else {
-            value and (1 shl position).inv()
-        }
-    }
-
     fun reset(): Int = 0
 
     fun random(): Int = (Math.random() * Int.MAX_VALUE).toInt()
